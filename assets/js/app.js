@@ -506,7 +506,10 @@
 
     /* 轮播 */
     var isNarrow = window.matchMedia && window.matchMedia('(max-width: 768px)').matches;
-    var heroSrc = function (h) { return (isNarrow && h.image_m) ? h.image_m : h.image; };
+    var heroSrc = function (h) {
+      var u = (isNarrow && h.image_m) ? h.image_m : h.image;
+      return u ? u + (u.indexOf('?') < 0 ? '?v=2' : '') : u;
+    };
     var slides = hero.map(function (h, i) {
       var src = h.image ? heroSrc(h) : '';
       var srcAttr = i === 0 ? ' src="' + esc(src) + '" fetchpriority="high"' : ' src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="' + esc(src) + '"';

@@ -235,10 +235,10 @@ for name, which in pages.items():
     tpl = re.sub(r'<link rel="icon"[^>]*>', fav_tag, tpl)
     head_inject = '  <style>\n' + css_bundle + '  </style>\n'
     if name == 'index.html' and hero0:
-        head_inject += '  <link rel="preload" as="image" href="' + hero0 + '" media="(min-width: 769px)" fetchpriority="high">\n'
+        head_inject += '  <link rel="preload" as="image" href="' + hero0 + '?v=2" media="(min-width: 769px)" fetchpriority="high">\n'
         hero0m = re.sub(r'\.webp$', '_m.webp', hero0)
         if os.path.exists(hero0m):
-            head_inject += '  <link rel="preload" as="image" href="' + hero0m + '" media="(max-width: 768px)" fetchpriority="high">\n'
+            head_inject += '  <link rel="preload" as="image" href="' + hero0m + '?v=2" media="(max-width: 768px)" fetchpriority="high">\n'
     tpl = tpl.replace('</head>', head_inject + '</head>')
     tpl = inline_scripts(tpl, which)
     write(name, tpl)
