@@ -22,8 +22,7 @@ body[data-page="home"] :focus-visible { outline-color: var(--hs-brass); }
 /* ---------------- 轮播 ---------------- */
 .hero { --overlap: 0px; }
 .hero-stage { height: clamp(500px, 76vh, 700px); background: #0b1526; }
-.hero-slide img { object-position: var(--pos, 50% 50%); transform: scale(1.015); transition: transform 9s linear; }
-.hero-slide.is-active img { transform: scale(1.05); }
+.hero-slide img { object-position: var(--pos, 50% 50%); transform: none; }
 .hero-scrim {
   background:
     linear-gradient(180deg, rgba(7, 12, 22, .22) 0%, rgba(7, 12, 22, 0) 22%),
