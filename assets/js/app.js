@@ -214,6 +214,7 @@
           '<form class="drawer-search" action="search.html" method="get" role="search"><input type="search" name="q" placeholder="搜索新闻、公告…" aria-label="站内搜索"><button type="submit" aria-label="搜索">' + icon('search') + '</button></form>' +
           '<nav class="drawer-nav" aria-label="移动端主导航">' +
             '<a class="drawer-home' + (active === 'home' ? ' is-active' : '') + '" href="index.html">' + esc(NAV[0].name) + '</a>' +
+            '<a class="drawer-special' + (active === 'shuangyou' ? ' is-active' : '') + '" href="shuangyou.html">' + icon('award', 'xs') + '<span>“双优校”建设专题</span></a>' +
             groups +
           '</nav>' +
           '<div class="drawer-contact">' +
@@ -700,6 +701,71 @@
     }
     observeReveal(root);
     initCarousel($('[data-carousel]', root));
+    mountHomeTopic();
+  }
+
+  /* ----------------------- “双优校”建设专题：首页入口与飘窗 ----------------------- */
+  function syToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function mountHomeTopic() {
+    var hero = $('.hero');
+    if (hero && !$('.sy-entry-sec')) {
+      hero.insertAdjacentHTML('afterend',
+        '<section class="sy-entry-sec" aria-label="“双优校”建设专题">' +
+          '<div class="container">' +
+            '<a class="sy-entry" href="shuangyou.html">' +
+              '<span class="sy-entry-badge">专题</span>' +
+              '<span class="sy-entry-main">' +
+                '<strong class="sy-entry-title">“双优校”建设专题</strong>' +
+                '<span class="sy-entry-desc">聚焦优质学校与优质专业建设，查看建设动态与成果展示</span>' +
+              '</span>' +
+              '<span class="sy-entry-go">进入专题' + icon('arrow-right', 'xs') + '</span>' +
+            '</a>' +
+          '</div>' +
+        '</section>');
+    }
+    mountSyFloat();
+  }
+
+  function mountSyFloat() {
+    if ($('#sy-float')) return;
+    try {
+      if (localStorage.getItem('gxss_sy_float_off') === syToday()) return;
+    } catch (e) {}
+    var box = document.createElement('aside');
+    box.id = 'sy-float';
+    box.className = 'sy-float';
+    box.setAttribute('aria-label', '“双优校”建设专题飘窗');
+    box.innerHTML =
+      '<div class="sy-float-card">' +
+        '<button class="sy-float-close" type="button" aria-label="关闭专题飘窗">' + icon('close', 'xs') + '</button>' +
+        '<a class="sy-float-link" href="shuangyou.html">' +
+          '<span class="sy-float-top">' +
+            '<span class="sy-float-ico" aria-hidden="true">优</span>' +
+            '<span class="sy-float-text"><b>“双优校”建设专题</b><i>建设动态 · 专业建设 · 师资队伍 · 成果荣誉</i></span>' +
+          '</span>' +
+          '<span class="sy-float-go">进入专题查看详情' + icon('arrow-right', 'xs') + '</span>' +
+        '</a>' +
+      '</div>';
+    document.body.appendChild(box);
+    var timer = setTimeout(function () { box.classList.add('is-open'); }, 1300);
+    function hide(remember) {
+      clearTimeout(timer);
+      box.classList.remove('is-open');
+      if (remember) { try { localStorage.setItem('gxss_sy_float_off', syToday()); } catch (e) {} }
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 320);
+    }
+    $('.sy-float-close', box).addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      hide(true);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && box.classList.contains('is-open')) hide(true);
+    });
   }
 
   function initCarousel(root) {
@@ -1165,6 +1231,127 @@
     observeReveal(root);
   }
 
+  /* ============================== “双优校”建设专题页 ============================== */
+  var SY_TOPIC = {
+    stats: [
+      { k: '“优”等', v: '“双优计划”中期评估结果' },
+      { k: 'B 类', v: '自治区“双优计划”立项建设单位' },
+      { k: '2 个', v: '自治区优质专业立项（运动训练、休闲体育服务与管理）' },
+      { k: '2021—2024', v: '国家高水平体育后备人才基地' }
+    ],
+    cats: [
+      { key: 'news', name: '建设动态', ids: [3381, 2823, 3372] },
+      { key: 'major', name: '专业建设', ids: [3485, 3484, 2928, 3044] },
+      { key: 'teacher', name: '师资队伍', ids: [3377, 3467, 3279, 3501] },
+      { key: 'teaching', name: '教学教研', ids: [3420, 3419, 2891] },
+      { key: 'honor', name: '成果荣誉', ids: [2853, 3471, 3511, 3513, 3486] }
+    ]
+  };
+
+  function syArticle(id) {
+    var a = DATA.articles[String(id)];
+    if (!a) return null;
+    var col = (a.cols && a.cols.length) ? a.cols[0] : a.col;
+    return {
+      id: a.id, title: a.title, date: String(a.date || '').slice(0, 10),
+      image: a.image, col: col,
+      href: 'article.html?id=' + encodeURIComponent(a.id) + (col != null ? '&col=' + encodeURIComponent(col) : '')
+    };
+  }
+
+  function renderShuangyou() {
+    mountChrome('shuangyou');
+    document.title = '“双优校”建设专题 - ' + DATA.site.name;
+    var root = $('#page-root');
+    var groups = [];
+    var all = [];
+    SY_TOPIC.cats.forEach(function (c) {
+      var items = c.ids.map(syArticle).filter(Boolean).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      items.forEach(function (it) { it.catKey = c.key; it.catName = c.name; });
+      groups.push({ key: c.key, name: c.name, items: items });
+      all = all.concat(items);
+    });
+
+    function cardsHTML(items) {
+      return items.map(function (it) {
+        var media = it.image
+          ? '<img src="' + esc(it.image) + '" alt="' + esc(it.title) + '" loading="lazy" decoding="async">'
+          : '<span class="sy-card-ph" aria-hidden="true">' + esc(it.catName.slice(0, 1)) + '</span>';
+        return '<article class="sy-card" data-cat="' + esc(it.catKey) + '">' +
+          '<a class="sy-card-link" href="' + it.href + '">' +
+            '<div class="sy-card-media' + (it.image ? '' : ' is-ph') + '">' + media + '</div>' +
+            '<div class="sy-card-body">' +
+              '<div class="sy-card-meta"><span class="sy-card-cat">' + esc(it.catName) + '</span><time>' + esc(fmtDate(it.date)) + '</time></div>' +
+              '<h3 class="sy-card-title">' + esc(it.title) + '</h3>' +
+              '<p class="sy-card-sum">' + esc(summaryOf(it.id, 66)) + '</p>' +
+              '<span class="sy-card-more">阅读全文' + icon('arrow-right', 'xs') + '</span>' +
+            '</div>' +
+          '</a>' +
+        '</article>';
+      }).join('');
+    }
+
+    var statsHTML = SY_TOPIC.stats.map(function (s) {
+      return '<div class="sy-stat"><b>' + esc(s.k) + '</b><span>' + esc(s.v) + '</span></div>';
+    }).join('');
+
+    var tabsHTML = '<button class="sy-tab is-active" type="button" role="tab" aria-selected="true" data-cat="all">全部<span>' + all.length + '</span></button>' +
+      groups.map(function (g) {
+        return '<button class="sy-tab" type="button" role="tab" aria-selected="false" data-cat="' + esc(g.key) + '">' + esc(g.name) + '<span>' + g.items.length + '</span></button>';
+      }).join('');
+
+    root.innerHTML =
+      '<section class="page-band sy-band"><div class="container">' +
+        '<nav class="crumb" aria-label="面包屑"><a href="index.html">首页</a>' + icon('chevron-right') +
+          '<span aria-current="page">“双优校”建设专题</span></nav>' +
+        '<span class="chip chip--gold sy-band-chip">专题</span>' +
+        '<h1 class="page-band-title">“双优校”建设专题</h1>' +
+        '<p class="page-band-desc">聚焦广西优质中职学校和专业建设计划（“双优计划”），集中展示学校在专业建设、师资队伍、教学教研、人才培养与成果荣誉等方面的建设动态与成效。</p>' +
+      '</div></section>' +
+      '<div class="sy-body"><div class="container">' +
+        '<section class="sy-lead" aria-label="专题概览">' +
+          '<div class="sy-lead-text">' +
+            '<span class="sy-en">Special Topic · Overview</span>' +
+            '<h2>专题简介</h2>' +
+            '<p>2023年，学校获广西优质中职学校和专业建设计划项目立项，成为自治区“双优计划”B类立项建设单位，运动训练、休闲体育服务与管理两个专业获优质专业立项。学校以“双优计划”建设为契机，围绕立德树人根本任务，统筹推进办学条件达标、专业建设、课程教学改革、教师队伍建设与体教融合，不断提升办学水平和人才培养质量。</p>' +
+          '</div>' +
+          '<div class="sy-stats">' + statsHTML + '</div>' +
+        '</section>' +
+        '<section class="sy-topics" aria-label="建设成果分类展示">' +
+          '<div class="sy-bar">' +
+            '<div class="sy-tabs" role="tablist" aria-label="成果分类">' + tabsHTML + '</div>' +
+            '<span class="sy-count" id="sy-count">共 <b>' + all.length + '</b> 项</span>' +
+          '</div>' +
+          '<div class="sy-grid" id="sy-grid">' + cardsHTML(all) + '</div>' +
+          '<p class="sy-note">' + icon('info', 'xs') + '<span>更多建设动态与成果持续更新中，可前往“学校新闻”“中职教育”栏目或使用站内搜索查看更多内容。</span></p>' +
+        '</section>' +
+      '</div></div>';
+
+    /* 成果分类筛选 */
+    var grid = $('#sy-grid'), countEl = $('#sy-count');
+    var tabs = $$('.sy-tab', root);
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        var cat = tab.getAttribute('data-cat');
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        var shown = 0;
+        $$('.sy-card', grid).forEach(function (c) {
+          var show = cat === 'all' || c.getAttribute('data-cat') === cat;
+          c.classList.toggle('is-hidden', !show);
+          if (show) shown++;
+        });
+        if (countEl) countEl.innerHTML = '共 <b>' + shown + '</b> 项';
+      });
+    });
+
+    armReveal(root, '.page-band > .container > *, .sy-lead, .sy-topics', 70);
+    observeReveal(root);
+  }
+
   /* ================================ 404 页 ================================ */
   function renderNotFound() {
     mountChrome('');
@@ -1210,5 +1397,6 @@
   else if (page === 'article') renderArticle();
   else if (page === 'search') renderSearch();
   else if (page === 'contact') renderContact();
+  else if (page === 'shuangyou') renderShuangyou();
   else renderNotFound();
 })();
