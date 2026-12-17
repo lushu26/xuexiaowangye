@@ -24,6 +24,23 @@
   }
   function escReg(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+  /* 竖版封面（教练名录/名师证件照等）放进宽幅缩略图会被裁掉脸部：加载后识别为竖图并打上 is-portrait 标记 */
+  function markPortrait(img) {
+    if (!img || img.tagName !== 'IMG' || !img.naturalWidth) return;
+    if (img.naturalHeight > img.naturalWidth * 1.08) {
+      var box = img.closest ? img.closest('.row-thumb, .news-item-thumb') : null;
+      if (box) box.classList.add('is-portrait');
+    }
+  }
+  function sweepPortrait(root) {
+    $$('.row-thumb img, .news-item-thumb img', root || document).forEach(markPortrait);
+  }
+  document.addEventListener('load', function (e) {
+    if (e.target && e.target.tagName === 'IMG') markPortrait(e.target);
+  }, true);
+  window.addEventListener('load', function () { sweepPortrait(); });
+  document.addEventListener('DOMContentLoaded', function () { sweepPortrait(); });
+
   var ICONS = {
     search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -1023,6 +1040,7 @@
       var slice = items.slice(offset * PAGE, offset * PAGE + PAGE);
       if (!slice.length) { showEmpty(false); return; }
       main.innerHTML = slice.map(function (it) { return rowItem(it); }).join('') + pagerHTML(total, page, PAGE);
+      sweepPortrait(main);
       $$('.row-item', main).forEach(function (el, i) { el.setAttribute('data-reveal', ''); el.style.setProperty('--rv-delay', Math.min(i, 5) * 55 + 'ms'); });
       observeReveal(main);
       $$('.pager button[data-page]', main).forEach(function (b) {

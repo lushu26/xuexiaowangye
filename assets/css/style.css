@@ -971,6 +971,7 @@ body.is-locked { overflow: hidden; }
 }
 .row-item:hover { transform: translateY(-3px); border-color: var(--brand-100); box-shadow: 0 20px 40px -26px rgba(7, 31, 77, .38); }
 .row-thumb { flex: none; width: 212px; aspect-ratio: 16 / 10; border-radius: 11px; overflow: hidden; }
+.row-thumb.is-portrait img { object-position: 50% 10%; }
 .row-thumb.thumb--empty .thumb-glyph { font-size: 34px; }
 .row-icon {
   flex: none; width: 212px; aspect-ratio: 16 / 10; border-radius: 11px;

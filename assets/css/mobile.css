@@ -198,6 +198,8 @@
   }
   .row-item:hover { transform: none; box-shadow: 0 6px 18px -14px rgba(7, 31, 77, .25); }
   .row-thumb, .row-icon { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; }
+  .row-thumb.is-portrait { width: 56%; max-width: 172px; aspect-ratio: 3 / 4; margin: 2px auto 0; background: #eef3fa; }
+  .row-thumb.is-portrait img { object-fit: cover; object-position: 50% 12%; }
   .row-title { font-size: 17px; line-height: 1.5; margin-bottom: 6px; }
   .row-sum { font-size: 13.5px; line-height: 1.7; margin-bottom: 10px; }
   .row-meta { font-size: 12px; gap: 4px 12px; }
