@@ -7,6 +7,9 @@
 
   var DATA = window.__GXSS__;
   if (!DATA) return;
+  if (!DATA.site) DATA.site = {};
+  if (!DATA.lists) DATA.lists = {};
+  if (!DATA.articles) DATA.articles = {};
   document.documentElement.classList.add('js');
 
   /* ------------------------------ 基础工具 ------------------------------ */
@@ -129,6 +132,40 @@
     var p = plainOf(id).replace(/^[\s\u3000]+/, '');
     n = n || 80;
     return p.length > n ? p.slice(0, n) + '…' : p;
+  }
+  function brief(text, n) {
+    var p = String(text || '').replace(/^[\s\u3000]+/, '');
+    n = n || 80;
+    return p.length > n ? p.slice(0, n) + '…' : p;
+  }
+
+  /* ------------------------------ 按需加载外部脚本 ------------------------------ */
+  var SCRIPT_STATE = {};
+  function loadScript(src, ok, fail) {
+    var st = SCRIPT_STATE[src];
+    if (st === 'ok') { if (ok) ok(); return; }
+    if (st) { st.push([ok, fail]); return; }
+    SCRIPT_STATE[src] = [[ok, fail]];
+    var el = document.createElement('script');
+    el.src = src;
+    el.onload = function () {
+      var cbs = SCRIPT_STATE[src]; SCRIPT_STATE[src] = 'ok';
+      cbs.forEach(function (cb) { if (cb[0]) cb[0](); });
+    };
+    el.onerror = function () {
+      var cbs = SCRIPT_STATE[src]; delete SCRIPT_STATE[src];
+      cbs.forEach(function (cb) { if (cb[1]) cb[1](); });
+    };
+    document.head.appendChild(el);
+  }
+  function loadColumnList(col, ok, fail) {
+    col = String(col || '');
+    if (!col || DATA.lists[col]) { if (ok) ok(); return; }
+    loadScript('data/lists/col-' + col + '.js', function () {
+      var payload = window.__GXSS_LIST__;
+      if (payload && payload.col) DATA.lists[String(payload.col)] = payload.items || [];
+      if (ok) ok();
+    }, fail);
   }
 
   function thumbHTML(item, cls) {
@@ -476,7 +513,7 @@
       '<div class="hs-feature-body">' +
         '<span class="hs-cat">' + esc(feat.tag || '学校新闻') + '</span>' +
         '<h3 class="hs-feature-title">' + esc(feat.title) + '</h3>' +
-        '<p class="hs-feature-sum">' + esc(summaryOf(feat.id, 64)) + '</p>' +
+        '<p class="hs-feature-sum">' + esc(brief(feat.summary, 64)) + '</p>' +
         '<div class="hs-feature-meta">' +
           '<time>' + esc(fmtDate(feat.date)) + '</time>' +
           '<span class="hs-read">阅读全文' + icon('arrow-right', 'xs') + '</span>' +
@@ -600,7 +637,7 @@
       '<div class="hs-feature-body">' +
         '<span class="hs-cat">' + esc(pFeat.tag || '党群建设') + '</span>' +
         '<h3 class="hs-feature-title">' + esc(pFeat.title) + '</h3>' +
-        '<p class="hs-feature-sum">' + esc(summaryOf(pFeat.id, 64)) + '</p>' +
+        '<p class="hs-feature-sum">' + esc(brief(pFeat.summary, 64)) + '</p>' +
         '<div class="hs-feature-meta">' +
           '<time>' + esc(fmtDate(pFeat.date)) + '</time>' +
           '<span class="hs-read">阅读全文' + icon('arrow-right', 'xs') + '</span>' +
@@ -1028,7 +1065,7 @@
         '</div>' +
         '<div class="container article-layout">' +
           '<article class="article-card">' +
-            '<div class="article-body" id="article-body">' + art.content + '</div>' +
+            '<div class="article-body" id="article-body">' + (art.content != null ? art.content : '<p>正文加载失败，请刷新页面重试。</p>') + '</div>' +
             '<div class="article-foot">' +
               '<a class="btn btn--ghost" href="' + listUrl(col) + '">' + icon('chevron-left', 'xs') + '返回' + esc(cName) + '</a>' +
               '<span class="article-foot-note">责任编辑：' + esc(art.author || DATA.site.name) + '</span>' +
@@ -1134,8 +1171,8 @@
     function drawHome() {
       var latest = DATA.home.newsList.slice(0, 4).map(function (it) {
         return rowItem({
-          id: it.id, title: it.title, date: it.date, image: (DATA.articles[String(it.id)] || {}).image || it.image,
-          col: it.col, tag: it.tag, summary: summaryOf(it.id, 84)
+          id: it.id, title: it.title, date: it.date, image: it.image || (DATA.articles[String(it.id)] || {}).image,
+          col: it.col, tag: it.tag, summary: brief(it.summary, 84)
         });
       }).join('');
       box.innerHTML =
@@ -1146,6 +1183,27 @@
 
     if (!q) { drawHome(); return; }
 
+    if (!DATA._full) {
+      box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + icon('search') + '</div>' +
+        '<h2 class="empty-title">正在加载搜索数据…</h2>' +
+        '<p class="empty-text">首次搜索需要加载全站内容索引，请稍候。</p></div>';
+      loadScript('data/content.js', function () {
+        var full = window.__GXSS__ || {};
+        if (full.articles) DATA.articles = full.articles;
+        if (full.lists) DATA.lists = full.lists;
+        DATA._full = true;
+        runSearch();
+      }, function () {
+        box.innerHTML = '<div class="empty-state"><div class="empty-icon">' + icon('info') + '</div>' +
+          '<h2 class="empty-title">搜索数据加载失败</h2>' +
+          '<p class="empty-text">请检查网络连接后刷新重试，或返回首页继续浏览。</p>' +
+          '<div class="empty-actions"><a class="btn btn--primary" href="index.html">返回首页</a></div></div>';
+      });
+      return;
+    }
+    runSearch();
+
+    function runSearch() {
     var res = searchArticles(q);
     var items = res.items;
     var tokens = res.tokens;
@@ -1188,6 +1246,7 @@
       });
     }
     draw();
+    }
   }
 
   /* ============================== 联系我们页 ============================== */
@@ -1263,14 +1322,30 @@
     mountChrome('shuangyou');
     document.title = '“双优校”建设专题 - ' + DATA.site.name;
     var root = $('#page-root');
+    var SY = window.__GXSS_SY__ || null;
     var groups = [];
     var all = [];
-    SY_TOPIC.cats.forEach(function (c) {
-      var items = c.ids.map(syArticle).filter(Boolean).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-      items.forEach(function (it) { it.catKey = c.key; it.catName = c.name; });
-      groups.push({ key: c.key, name: c.name, items: items });
-      all = all.concat(items);
-    });
+    if (SY && SY.cats) {
+      SY.cats.forEach(function (c) {
+        var items = (c.items || []).map(function (x) {
+          var col = x.col;
+          return {
+            id: x.id, title: x.title, date: String(x.date || '').slice(0, 10), image: x.image || '', col: col,
+            sum: x.summary || '', catKey: c.key, catName: c.name,
+            href: 'article.html?id=' + encodeURIComponent(x.id) + (col != null ? '&col=' + encodeURIComponent(col) : '')
+          };
+        }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        groups.push({ key: c.key, name: c.name, items: items });
+        all = all.concat(items);
+      });
+    } else {
+      SY_TOPIC.cats.forEach(function (c) {
+        var items = c.ids.map(syArticle).filter(Boolean).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        items.forEach(function (it) { it.catKey = c.key; it.catName = c.name; it.sum = null; });
+        groups.push({ key: c.key, name: c.name, items: items });
+        all = all.concat(items);
+      });
+    }
 
     function cardsHTML(items) {
       return items.map(function (it) {
@@ -1283,7 +1358,7 @@
             '<div class="sy-card-body">' +
               '<div class="sy-card-meta"><span class="sy-card-cat">' + esc(it.catName) + '</span><time>' + esc(fmtDate(it.date)) + '</time></div>' +
               '<h3 class="sy-card-title">' + esc(it.title) + '</h3>' +
-              '<p class="sy-card-sum">' + esc(summaryOf(it.id, 66)) + '</p>' +
+              '<p class="sy-card-sum">' + esc(it.sum != null ? brief(it.sum, 66) : summaryOf(it.id, 66)) + '</p>' +
               '<span class="sy-card-more">阅读全文' + icon('arrow-right', 'xs') + '</span>' +
             '</div>' +
           '</a>' +
@@ -1291,7 +1366,8 @@
       }).join('');
     }
 
-    var statsHTML = SY_TOPIC.stats.map(function (s) {
+    var statsList = (SY && SY.stats) ? SY.stats : SY_TOPIC.stats;
+    var statsHTML = statsList.map(function (s) {
       return '<div class="sy-stat"><b>' + esc(s.k) + '</b><span>' + esc(s.v) + '</span></div>';
     }).join('');
 
@@ -1393,8 +1469,40 @@
   /* ================================ 启动 ================================ */
   var page = document.body.dataset.page;
   if (page === 'home') renderHome();
-  else if (page === 'list') renderList();
-  else if (page === 'article') renderArticle();
+  else if (page === 'list') {
+    var col0 = qs.get('column') || '12';
+    if (String(col0) === '9') { renderList(); }
+    else {
+      $('#page-root').innerHTML = '<div class="page-body"><div class="container"><p class="noscript-tip">栏目内容加载中…</p></div></div>';
+      loadColumnList(col0, function () { renderList(); }, function () { renderList(); });
+    }
+  }
+  else if (page === 'article') {
+    var aid = qs.get('id') || '';
+    var preArt = DATA.articles[String(aid)];
+    if (preArt && preArt.content != null) { renderArticle(); }
+    else {
+      $('#page-root').innerHTML = '<div class="page-body"><div class="container"><p class="noscript-tip">正文加载中…</p></div></div>';
+      var bucket = Math.abs(parseInt(aid, 10) || 0) % 32;
+      loadScript('data/bodies/b' + bucket + '.js', function () {
+        var bodies = window.__GXSS_BODIES__ || {};
+        Object.keys(bodies).forEach(function (k) { DATA.articles[k] = bodies[k]; });
+        var art = DATA.articles[String(aid)];
+        if (!art) { renderArticle(); return; }
+        var cp = qs.get('col');
+        var col = (cp && art.cols && art.cols.indexOf(Number(cp)) !== -1) ? String(cp) : String((art.cols && art.cols[0]) || art.col || 12);
+        loadColumnList(col, function () { renderArticle(); }, function () { renderArticle(); });
+      }, function () {
+        loadScript('data/content.js', function () {
+          var full = window.__GXSS__ || {};
+          if (full.articles) DATA.articles = full.articles;
+          if (full.lists) DATA.lists = full.lists;
+          DATA._full = true;
+          renderArticle();
+        }, function () { renderArticle(); });
+      });
+    }
+  }
   else if (page === 'search') renderSearch();
   else if (page === 'contact') renderContact();
   else if (page === 'shuangyou') renderShuangyou();
