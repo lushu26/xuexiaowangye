@@ -1,0 +1,1 @@
+(window.__GXSS_LIST_CHUNKS__=window.__GXSS_LIST_CHUNKS__||{})["92-0"]={"col":"92","chunk":0,"pages":1,"total":1,"pageSize":8,"items":[{"id":920000,"title":"学校简介","date":"2025-10-09","image":"","tag":"学校简介","col":92,"summary":"广西壮族自治区体育运动学校概况 广西体育运动学校成立于1974年，前身是广西青少年业余体校，1984年经自治区人民政府批准改名为广西体育运动学校，隶属广西体育局，是一所以培养和…"}]};

@@ -88,7 +88,7 @@ window.__GXSS__.video = {
     }
   ],
   qrCard: {
-    image: 'assets/img/qr.png',
+    image: 'assets/img/qr.webp',
     title: '官方微信',
     text: '扫码关注学校官方微信'
   }

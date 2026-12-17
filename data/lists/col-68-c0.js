@@ -1,0 +1,1 @@
+(window.__GXSS_LIST_CHUNKS__=window.__GXSS_LIST_CHUNKS__||{})["68-0"]={"col":"68","chunk":0,"pages":1,"total":1,"pageSize":8,"items":[{"id":2656,"title":"组建职教圆梦班","date":"2020-09-15","image":"","tag":"职教扶贫","col":68,"summary":""}]};

@@ -1,0 +1,1 @@
+(window.__GXSS_ARTICLES__=window.__GXSS_ARTICLES__||{})["2656"]={"art":{"id":2656,"title":"组建职教圆梦班","date":"2020-09-15 11:13","author":"gxtx","source":"","views":11163,"image":"","cols":[68],"content":"","plainLen":0},"col":"68","newer":null,"older":null,"related":[]};
