@@ -281,14 +281,21 @@ body.is-locked { overflow: hidden; }
   transition: opacity .95s ease, visibility .95s;
 }
 .hero-slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; z-index: 2; }
-.hero-slide img {
-  width: 100%; height: 100%; object-fit: cover;
-  object-position: var(--pos, 50% 50%);
-  transform: scale(1.03); transition: transform 8s linear;
+/* 桌面端完整展示图片：前景自适应留白居中，两侧用同一张图模糊放大铺底 */
+.hero-slide::before {
+  content: ""; position: absolute; inset: -70px; z-index: 0; pointer-events: none;
+  background-image: inherit; background-position: center; background-size: cover; background-repeat: no-repeat;
+  filter: blur(34px) brightness(.52) saturate(1.05);
+  transform: scale(1.12);
 }
-.hero-slide.is-active img { transform: scale(1.11); }
+.hero-slide img {
+  position: relative; z-index: 1;
+  width: 100%; height: 100%; object-fit: contain;
+  object-position: 50% 50%;
+  transform: none;
+}
 .hero-scrim {
-  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background:
     linear-gradient(180deg, rgba(4, 16, 40, .4) 0%, rgba(4, 16, 40, .12) 16%, rgba(4, 16, 40, 0) 32%),
     linear-gradient(0deg, rgba(4, 13, 33, .95) 0%, rgba(4, 13, 33, .72) 22%, rgba(4, 13, 33, .16) 54%, rgba(4, 13, 33, 0) 74%),

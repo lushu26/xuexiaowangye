@@ -510,7 +510,8 @@
     var slides = hero.map(function (h, i) {
       var src = h.image ? heroSrc(h) : '';
       var srcAttr = i === 0 ? ' src="' + esc(src) + '" fetchpriority="high"' : ' src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-src="' + esc(src) + '"';
-      return '<a class="hero-slide' + (i === 0 ? ' is-active' : '') + '" href="' + articleUrl(h) + '"' + (i === 0 ? '' : ' tabindex="-1" aria-hidden="true"') + '>' +
+      var bgStyle = (i === 0 && src) ? ' style="background-image:url(\'' + esc(src) + '\')"' : '';
+      return '<a class="hero-slide' + (i === 0 ? ' is-active' : '') + '" href="' + articleUrl(h) + '"' + bgStyle + (i === 0 ? '' : ' tabindex="-1" aria-hidden="true"') + '>' +
         (h.image ? '<img' + srcAttr + ' alt="' + esc(h.title) + '" style="--pos:' + esc(h.pos || '50% 50%') + ';--mpos:' + esc(h.mpos || h.pos || '50% 50%') + '" decoding="async" data-glyph="赛">' : '') +
         '<span class="hero-scrim" aria-hidden="true"></span>' +
         '<div class="container hero-inner">' +
@@ -860,7 +861,13 @@
       var s = slides[((i % slides.length) + slides.length) % slides.length];
       if (!s) return;
       var im = s.querySelector('img[data-src]');
-      if (im) { var u = im.getAttribute('data-src'); if (u) { im.removeAttribute('data-src'); im.setAttribute('src', u); } }
+      if (im) {
+        var u = im.getAttribute('data-src');
+        if (u) {
+          im.removeAttribute('data-src'); im.setAttribute('src', u);
+          s.style.backgroundImage = 'url("' + u + '")';
+        }
+      }
     }
     var prefetchTimer = null;
     function scheduleNext(i) {
